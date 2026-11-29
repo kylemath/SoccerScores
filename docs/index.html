@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>U15 Boys · EMSA Scores</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Figtree:wght@400;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="static/dashboard.css?v=21" />
+</head>
+<body>
+  <script>window.BOARD_URL = "board.json";</script>
+  <main class="wrap">
+    <header class="top">
+      <div>
+        <p class="kicker">Edmonton Minor Soccer</p>
+        <h1>U15 BOYS</h1>
+        <p class="sub">Standings and recent scores for every published club tier. Updated Saturday evenings from a saved snapshot.</p>
+      </div>
+      <div class="tools">
+        <input id="filter" type="search" placeholder="Find a team" aria-label="Find a team" />
+        <button id="refresh" type="button">Refresh</button>
+      </div>
+    </header>
+    <div id="meta" class="meta"></div>
+    <div id="banner" class="banner hidden"></div>
+    <div id="board"></div>
+  </main>
+  <script src="static/dashboard.js?v=21"></script>
+</body>
+</html>
