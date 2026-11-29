@@ -51,6 +51,8 @@ def main() -> None:
         response = requests.get(sys.argv[2], timeout=120)
         response.raise_for_status()
         board = response.json()
+    elif len(sys.argv) >= 3 and sys.argv[1] == "--from-file":
+        board = json.loads(Path(sys.argv[2]).read_text())
     else:
         board = load_u15_board()
     write_site(board)

@@ -1,10 +1,12 @@
 const boardEl = document.querySelector("#board");
+const tabsEl = document.querySelector("#tabs");
 const metaEl = document.querySelector("#meta");
 const bannerEl = document.querySelector("#banner");
 const refreshBtn = document.querySelector("#refresh");
 const filterEl = document.querySelector("#filter");
 
 let board = null;
+let activeGroup = "1";
 
 function swatch(a, b) {
   const top = a || "#6d7c73";
@@ -238,6 +240,15 @@ function renderTier(division, tier, query) {
   </article>`;
 }
 
+function tierGroup(name) {
+  const match = String(name || "").match(/tier\s*(\d+)/i);
+  return match ? match[1] : "Other";
+}
+
+function groupLabel(key) {
+  return /^\d+$/.test(key) ? `Tier ${key}` : key;
+}
+
 function render() {
   const query = filterEl.value.trim().toLowerCase();
   if (!board) return;
@@ -247,15 +258,42 @@ function render() {
     <span>Updated ${formatUpdated(board.updated_at)}${board.cached ? " · cached" : ""}</span>
     <span>Indoor tie-break: head-to-head for two teams, then fewest goals against, then goal difference. Exhibition games are listed and are not in the table.</span>
     <a href="${escapeHtml(board.source)}" target="_blank" rel="noreferrer">Source schedules</a>`;
-  boardEl.innerHTML = board.divisions.map((division) => {
-    const tiers = division.tiers.map((tier) => renderTier(division, tier, query)).join("");
+
+  const grouped = new Map();
+  for (const division of board.divisions) {
+    for (const tier of division.tiers) {
+      const key = tierGroup(tier.name);
+      if (!grouped.has(key)) grouped.set(key, { division, tiers: [] });
+      grouped.get(key).tiers.push(tier);
+    }
+  }
+  const keys = [...grouped.keys()].sort((a, b) => (Number(a) || 99) - (Number(b) || 99));
+  const panels = keys.map((key) => {
+    const group = grouped.get(key);
+    const tiers = group.tiers.map((tier) => renderTier(group.division, tier, query)).join("");
     const anyVisible = !query || tiers.includes('data-visible="yes"');
-    return `<section class="division${anyVisible ? "" : " hidden"}">
+    return { key, anyVisible, division: group.division, tiers };
+  });
+  if (query) {
+    const hits = panels.filter((panel) => panel.anyVisible);
+    if (hits.length && !hits.some((panel) => panel.key === activeGroup)) activeGroup = hits[0].key;
+  }
+  if (!panels.some((panel) => panel.key === activeGroup) && panels[0]) activeGroup = panels[0].key;
+
+  tabsEl.innerHTML = panels.map((panel) => {
+    const selected = panel.key === activeGroup;
+    return `<button type="button" role="tab" id="tab-${panel.key}" aria-selected="${selected ? "true" : "false"}" aria-controls="panel-${panel.key}" tabindex="${selected ? "0" : "-1"}">${groupLabel(panel.key)}</button>`;
+  }).join("");
+
+  boardEl.innerHTML = panels.map((panel) => {
+    const selected = panel.key === activeGroup;
+    const shown = selected && panel.anyVisible;
+    return `<section id="panel-${panel.key}" class="division${shown ? "" : " hidden"}" role="tabpanel" aria-labelledby="tab-${panel.key}">
       <div class="division-head">
-        <h2>${escapeHtml(division.name)}</h2>
-        <div class="season">${escapeHtml(division.season)} · ${escapeHtml(division.round)}</div>
+        <h2>${escapeHtml(groupLabel(panel.key))}</h2>
+        <div class="season">${escapeHtml(panel.division.season)} · ${escapeHtml(panel.division.round)}</div>
       </div>
-      <div class="board">${tiers || `<p class="empty">No tiers published.</p>`}</div>
+      <div class="board">${panel.tiers || `<p class="empty">No tiers published.</p>`}</div>
     </section>`;
   }).join("");
 }
@@ -286,4 +324,10 @@ async function load(refresh) {
 
 refreshBtn.addEventListener("click", () => load(true));
 filterEl.addEventListener("input", render);
+tabsEl.addEventListener("click", (event) => {
+  const button = event.target.closest("button[role='tab']");
+  if (!button) return;
+  activeGroup = button.id.slice(4);
+  render();
+});
 load(false);

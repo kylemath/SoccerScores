@@ -80,7 +80,9 @@ input[type="search"] {
   border: 1px solid var(--line);
   border-radius: 999px;
   padding: 10px 14px;
-  min-width: 220px;
+  min-width: 0;
+  width: min(280px, 100%);
+  font-size: 16px;
 }
 
 button {
@@ -140,31 +142,50 @@ button:disabled { opacity: 0.6; cursor: wait; }
 
 .division .season { color: var(--muted); font-size: 14px; }
 
+.tabs {
+  display: flex;
+  gap: 8px;
+  position: sticky;
+  top: 0;
+  z-index: 3;
+  margin: 0 0 8px;
+  padding: 8px 0;
+  background: var(--bg);
+}
+
+.tabs button {
+  flex: 1 1 0;
+  min-height: 44px;
+  background: #fff;
+  color: var(--text);
+  border: 1px solid var(--line);
+  font-family: var(--display);
+  font-size: 22px;
+  letter-spacing: 0.04em;
+}
+
+.tabs button[aria-selected="true"] {
+  background: var(--gold);
+  color: #1b1608;
+  border-color: transparent;
+}
+
 .board {
   display: grid;
-  grid-auto-flow: column;
-  grid-auto-columns: minmax(440px, 1fr);
-  grid-template-rows: auto auto auto auto;
-  column-gap: 14px;
-  row-gap: 0;
-  overflow-x: auto;
-  padding: 4px 2px 16px;
-  scroll-snap-type: x mandatory;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr));
+  gap: 14px;
+  padding: 4px 0 16px;
 }
 
 .tier {
-  scroll-snap-align: start;
   background: var(--card);
   border: 1px solid var(--line);
   border-radius: 18px;
   box-shadow: var(--shadow);
-  min-height: 420px;
   min-width: 0;
   overflow: hidden;
-  display: grid;
-  grid-template-rows: subgrid;
-  grid-row: span 4;
-  align-items: start;
+  display: flex;
+  flex-direction: column;
 }
 
 .tier header {
@@ -241,7 +262,7 @@ tr.is-juve .team-name span, .game.is-juve .name { font-weight: 700; }
   min-width: 0;
   flex: 1;
 }
-.team-name span { min-width: 0; }
+.team-name span { min-width: 0; overflow-wrap: anywhere; }
 
 .result-dot {
   width: 9px;
@@ -352,9 +373,19 @@ tr.is-juve .team-name span, .game.is-juve .name { font-weight: 700; }
 .hidden { display: none; }
 
 @media (max-width: 720px) {
+  .wrap { width: calc(100% - 20px); padding-top: 16px; }
   .top, .division-head { flex-direction: column; align-items: stretch; }
   .tools { justify-content: stretch; }
-  input[type="search"] { width: 100%; min-width: 0; }
-  .wrap { width: calc(100% - 20px); }
-  .board { grid-auto-columns: minmax(300px, 92vw); }
+  .tools button, input[type="search"] { width: 100%; min-height: 44px; }
+  h1 { font-size: 56px; }
+  .division h2 { font-size: 28px; }
+  .tabs { gap: 6px; }
+  .tabs button { font-size: 20px; padding: 10px 8px; }
+  .board { grid-template-columns: 1fr; }
+  .game {
+    grid-template-columns: auto minmax(0, 1fr) auto minmax(0, 1fr);
+    white-space: normal;
+  }
+  .tags { grid-column: 1 / -1; }
+  .record { margin-left: 0; }
 }
