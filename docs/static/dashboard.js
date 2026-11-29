@@ -7,6 +7,8 @@ const filterEl = document.querySelector("#filter");
 
 let board = null;
 let activeGroup = "1";
+const colorIndex = {};
+let swipe = null;
 
 function swatch(a, b) {
   const top = a || "#6d7c73";
@@ -220,7 +222,8 @@ function renderTier(division, tier, query) {
     : `<p class="empty">Nothing left on the schedule.</p>`;
 
   const visible = !query || standings.includes("is-match") || recent.includes("is-match") || upcoming.includes("is-match");
-  return `<article class="tier${visible ? "" : " hidden"}" data-visible="${visible ? "yes" : "no"}">
+  const color = String(tier.name || "").replace(/^tier\s*\d+\s*/i, "").trim() || tier.name;
+  return `<article class="tier${visible ? "" : " hidden"}" data-visible="${visible ? "yes" : "no"}" data-color="${escapeHtml(color)}">
     <header>
       <h3>${escapeHtml(tierTitle(division, tier))}</h3>
       <div class="count">${tier.standings.length || tier.team_count} teams · ${tier.games_scored} scored · ${tier.games_scheduled} scheduled</div>
@@ -247,6 +250,34 @@ function tierGroup(name) {
 
 function groupLabel(key) {
   return /^\d+$/.test(key) ? `Tier ${key}` : key;
+}
+
+function visibleCards(boardNode) {
+  return [...boardNode.querySelectorAll(":scope > .tier")].filter((card) => card.dataset.visible !== "no");
+}
+
+function showColor(boardNode, index) {
+  const panel = boardNode.closest(".division");
+  const key = panel?.id.replace("panel-", "") || activeGroup;
+  const cards = visibleCards(boardNode);
+  if (!cards.length) return;
+  const next = Math.max(0, Math.min(index, cards.length - 1));
+  colorIndex[key] = next;
+  cards.forEach((card, i) => card.classList.toggle("is-color", i === next));
+  const colors = panel?.querySelector(".colors");
+  if (!colors) return;
+  colors.innerHTML = cards.length < 2 ? "" : cards.map((card, i) => {
+    const label = escapeHtml(card.dataset.color || "");
+    const on = i === next;
+    return `<button type="button" class="color${on ? " is-on" : ""}" data-index="${i}" aria-pressed="${on}">${label}</button>`;
+  }).join("");
+}
+
+function applyColors() {
+  document.querySelectorAll(".board").forEach((boardNode) => {
+    const key = boardNode.closest(".division")?.id.replace("panel-", "") || "";
+    showColor(boardNode, colorIndex[key] || 0);
+  });
 }
 
 function render() {
@@ -293,9 +324,11 @@ function render() {
         <h2>${escapeHtml(groupLabel(panel.key))}</h2>
         <div class="season">${escapeHtml(panel.division.season)} · ${escapeHtml(panel.division.round)}</div>
       </div>
+      <div class="colors" aria-label="Colour"></div>
       <div class="board">${panel.tiers || `<p class="empty">No tiers published.</p>`}</div>
     </section>`;
   }).join("");
+  applyColors();
 }
 
 async function load(refresh) {
@@ -330,4 +363,32 @@ tabsEl.addEventListener("click", (event) => {
   activeGroup = button.id.slice(4);
   render();
 });
+boardEl.addEventListener("click", (event) => {
+  const button = event.target.closest(".colors button");
+  if (!button) return;
+  const boardNode = button.closest(".division")?.querySelector(".board");
+  if (boardNode) showColor(boardNode, Number(button.dataset.index));
+});
+boardEl.addEventListener("touchstart", (event) => {
+  if (event.touches.length !== 1) return;
+  const touch = event.touches[0];
+  swipe = { x: touch.clientX, y: touch.clientY, id: touch.identifier };
+}, { passive: true });
+boardEl.addEventListener("touchend", (event) => {
+  if (!swipe || !window.matchMedia("(max-width: 720px)").matches) {
+    swipe = null;
+    return;
+  }
+  const touch = [...event.changedTouches].find((item) => item.identifier === swipe.id);
+  const start = swipe;
+  swipe = null;
+  if (!touch) return;
+  const dx = touch.clientX - start.x;
+  const dy = touch.clientY - start.y;
+  if (Math.abs(dx) < 48 || Math.abs(dx) < Math.abs(dy)) return;
+  const boardNode = event.target.closest(".board");
+  if (!boardNode) return;
+  const key = boardNode.closest(".division")?.id.replace("panel-", "") || activeGroup;
+  showColor(boardNode, (colorIndex[key] || 0) + (dx < 0 ? 1 : -1));
+}, { passive: true });
 load(false);
